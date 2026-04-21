@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction - Sample Superstore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .sidebar {
+            min-height: 100vh;
+            background: var(--primary);
+            color: white;
+        }
+        .sidebar a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            padding: 12px 20px;
+            display: block;
+            transition: 0.3s;
+        }
+        .sidebar a:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .sidebar a.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+        .card-custom {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+        }
+        .result-card h2 {
+            font-size: 3rem;
+            margin: 0;
+        }
+        .btn-predict {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+        }
+        .btn-predict:hover {
+            opacity: 0.9;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 sidebar p-0">
+                <div class="p-3 text-center border-bottom">
+                    <h4 class="navbar-brand"><i class="fas fa-chart-bar"></i> Analytics</h4>
+                </div>
+                <a href="/"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="/#profit-analytics"><i class="fas fa-dollar-sign"></i> Profit Analytics</a>
+                <a href="/prediction" class="active"><i class="fas fa-brain"></i> Prediction</a>
+            </div>
+            
+            <div class="col-md-10 p-4">
+                <nav class="navbar navbar-light bg-white rounded shadow-sm mb-4">
+                    <span class="navbar-brand mb-0 h3">🔮 Profit Prediction Model</span>
+                </nav>
+                
+                {% if not model_loaded %}
+                <div class="alert alert-warning">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Model Belum Dimuat</h5>
+                    <p>Silakan jalankan notebook <code>profit_prediction_model.ipynb</code> terlebih dahulu untuk membuat dan menyimpan model.</p>
+                    <hr>
+                    <code>jupyter notebook profit_prediction_model.ipynb</code>
+                </div>
+                {% endif %}
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card-custom">
+                            <h5 class="mb-4"><i class="fas fa-sliders-h"></i> Parameter Input</h5>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Model:</strong></label>
+                                <select class="form-select" id="modelSelect">
+                                    <option value="random_forest">Random Forest (Best)</option>
+                                    <option value="gradient_boosting">Gradient Boosting</option>
+                                    <option value="decision_tree">Decision Tree</option>
+                                    <option value="linear_regression">Linear Regression</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Category:</strong></label>
+                                <select class="form-select" id="categorySelect">
+                                    {% for category in categories %}
+                                    <option value="{{ category }}">{{ category }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Region:</strong></label>
+                                <select class="form-select" id="regionSelect">
+                                    {% for region in regions %}
+                                    <option value="{{ region }}">{{ region }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Segment:</strong></label>
+                                <select class="form-select" id="segmentSelect">
+                                    {% for segment in segments %}
+                                    <option value="{{ segment }}">{{ segment }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Ship Mode:</strong></label>
+                                <select class="form-select" id="shipModeSelect">
+                                    {% for mode in ship_modes %}
+                                    <option value="{{ mode }}">{{ mode }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Sub-Category:</strong></label>
+                                <select class="form-select" id="subCategorySelect">
+                                    {% for sub in sub_categories %}
+                                    <option value="{{ sub }}">{{ sub }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Sales ($):</strong></label>
+                                <input type="number" class="form-control" id="salesInput" value="100" min="0" step="0.01">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Quantity:</strong></label>
+                                <input type="number" class="form-control" id="quantityInput" value="2" min="1" max="100">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Discount (%):</strong></label>
+                                <input type="number" class="form-control" id="discountInput" value="0" min="0" max="100" step="0.1">
+                            </div>
+                            
+                            <button class="btn btn-primary btn-predict text-white w-100" onclick="predict()">
+                                <i class="fas fa-calculator"></i> Prediksi Profit
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="result-card mb-4" id="resultCard" style="display: none;">
+                            <p class="mb-1">Predicted Profit</p>
+                            <h2 id="predictedProfit">$0.00</h2>
+                            <p class="mb-0 mt-2" id="profitStatus"></p>
+                        </div>
+                        
+                        <div class="card-custom">
+                            <h5 class="mb-3"><i class="fas fa-chart-pie"></i> Profit by Region & Category</h5>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Filter Category:</label>
+                                    <select class="form-select" id="filterCategory" onchange="updateProfitChart()">
+                                        <option value="All">All Categories</option>
+                                        {% for category in categories %}
+                                        <option value="{{ category }}">{{ category }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Filter Region:</label>
+                                    <select class="form-select" id="filterRegion" onchange="updateProfitChart()">
+                                        <option value="All">All Regions</option>
+                                        {% for region in regions %}
+                                        <option value="{{ region }}">{{ region }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="profitChart">
+                                <p class="text-muted">Pilih filter untuk melihat profit</p>
+                            </div>
+                        </div>
+                        
+                        <div class="card-custom">
+                            <h5 class="mb-3"><i class="fas fa-info-circle"></i> Model Information</h5>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item"><strong>Best Model:</strong> Random Forest</li>
+                                <li class="list-group-item"><strong>R² Score:</strong> ~0.85</li>
+                                <li class="list-group-item"><strong>RMSE:</strong> ~50-100</li>
+                                <li class="list-group-item"><strong>Features:</strong> 9 (Ship Mode, Segment, Region, Category, Sub-Category, Sales, Quantity, Discount)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <footer class="mt-5 text-center text-muted">
+                    <p>Sample Superstore Prediction Model &copy; 2026</p>
+                </footer>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script>
+        function predict() {
+            const data = {
+                model: document.getElementById('modelSelect').value,
+                category: document.getElementById('categorySelect').value,
+                region: document.getElementById('regionSelect').value,
+                segment: document.getElementById('segmentSelect').value,
+                ship_mode: document.getElementById('shipModeSelect').value,
+                sub_category: document.getElementById('subCategorySelect').value,
+                sales: parseFloat(document.getElementById('salesInput').value),
+                quantity: parseInt(document.getElementById('quantityInput').value),
+                discount: parseFloat(document.getElementById('discountInput').value) / 100
+            };
+            
+            fetch('/api/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+                
+                document.getElementById('resultCard').style.display = 'block';
+                const profit = data.predicted_profit;
+                document.getElementById('predictedProfit').textContent = 
+                    (profit >= 0 ? '+' : '') + '$' + profit.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                
+                const statusEl = document.getElementById('profitStatus');
+                if (profit > 0) {
+                    statusEl.textContent = '✅ Profit';
+                    statusEl.className = 'mb-0 mt-2 text-success';
+                } else if (profit < 0) {
+                    statusEl.textContent = '❌ Rugi';
+                    statusEl.className = 'mb-0 mt-2 text-danger';
+                } else {
+                    statusEl.textContent = '➖ Impas';
+                    statusEl.className = 'mb-0 mt-2 text-warning';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Terjadi kesalahan saat prediksi. Pastikan model sudah dimuat.');
+            });
+        }
+        
+        let profitChart = null;
+        
+        function updateProfitChart() {
+            const category = document.getElementById('filterCategory').value;
+            const region = document.getElementById('filterRegion').value;
+            
+            fetch(`/api/profit-by-category-region?category=${category}&region=${region}`)
+                .then(response => response.json())
+                .then(data => {
+                    const ctx = document.getElementById('profitChart').getContext('2d');
+                    
+                    if (profitChart) {
+                        profitChart.destroy();
+                    }
+                    
+                    profitChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(data.profit_by_region),
+                            datasets: [{
+                                label: 'Profit by Region',
+                                data: Object.values(data.profit_by_region),
+                                backgroundColor: [
+                                    '#3498db', '#e74c3c', '#2ecc71', '#f39c12'
+                                ]
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                },
+                                title: {
+                                    display: true,
+                                    text: `Total Profit: $${data.total_profit.toLocaleString()}`
+                                }
+                            }
+                        }
+                    });
+                })
+                .catch(error => console.error('Error:', error));
+        }
+        
+        updateProfitChart();
+    </script>
+</body>
+</html>
